@@ -1009,74 +1009,68 @@ public class BimoidProfile {
         svc.hideProgressInContactList();
     }
 
-    private void handleServerRoster(BEX bex) {
-        Reconnector.stop();
-        //Log.i("ROSTER", "Roster received");
-//		Vector<RosterItem> updated = getTemporaryContacts();
-        wTLDList list_ = new wTLDList(bex.getData(), bex.getLength());
-        wTLD roster = list_.getTLD(0x1);
-        synchronized (ContactsAdapter.LOCKER) {
-            contacts.clear();
-            label:
-            if (roster.getType() == 0x1) {
-                //contacts.clear();
-                ByteBuffer tld = roster.getData();
-                int items_count = tld.readDWord();
-                if (items_count == 0) break label;
-                //Log.i("RosterParser", "Items count: "+String.valueOf(items_count));
-                for (int i = 0; i < items_count; i++) {
-                    int type = tld.readWord();
-                    int id = tld.readDWord();
-                    int group_id = tld.readDWord();
-                    int tlds_length = tld.readDWord();
-                    //Log.i("RosterParser", "Type: "+String.valueOf(type)+" "+
-                    //		"ID: "+String.valueOf(id)+" "+
-                    //		"Group_ID: "+String.valueOf(group_id)+" "+
-                    //		"Length: "+String.valueOf(tlds_length)+" ");
-                    sTLDList list = new sTLDList(tld, tlds_length);
+private void handleServerRoster(BEX bex) {
+    Reconnector.stop();
+    wTLDList list_ = new wTLDList(bex.getData(), bex.getLength());
+    wTLD roster = list_.getTLD(0x1);
+    synchronized (ContactsAdapter.LOCKER) {
+        contacts.clear();
+        label:
+        if (roster != null && roster.getType() == 0x1) {
+            ByteBuffer tld = roster.getData();
+            int items_count = tld.readDWord();
+            if (items_count == 0) break label;
+            for (int i = 0; i < items_count; i++) {
+                int type = tld.readWord();
+                int id = tld.readDWord();
+                int group_id = tld.readDWord();
+                int tlds_length = tld.readDWord();
+                sTLDList list = new sTLDList(tld, tlds_length);
+                try {
                     sTLD stld;
-                    ByteBuffer sdata;
                     switch (type) {
-                        case RosterItem.OBIMP_CONTACT:
+                        case RosterItem.OBIMP_CONTACT: {
                             stld = list.getTLD(0x2);
-                            sdata = stld.getData();
-                            String account = sdata.readStringUTF8(stld.getLength());
-                            stld = list.getTLD(0x3);
-                            sdata = stld.getData();
-                            String name = sdata.readStringUTF8(stld.getLength());
-                            stld = list.getTLD(0x4);
-                            sdata = stld.getData();
-                            int privacy = sdata.readByte();
-                            stld = list.getTLD(0x1001);
-                            int transport_id = -1;
-                            if (stld != null) {
-                                sdata = stld.getData();
-                                transport_id = sdata.readDWord();
+                            if (stld == null) {
+                                Log.e("ROSTER", "Contact " + id + ": missing TLD 0x2 (account), skipped");
+                                break;
                             }
+                            String account = stld.getData().readStringUTF8(stld.getLength());
+                            stld = list.getTLD(0x3);
+                            String name = (stld != null)
+                                    ? stld.getData().readStringUTF8(stld.getLength())
+                                    : account;
+                            stld = list.getTLD(0x4);
+                            int privacy = (stld != null)
+                                    ? stld.getData().readByte()
+                                    : Contact.CL_PRIV_TYPE_NONE;
+                            stld = list.getTLD(0x1001);
+                            int transport_id = (stld != null) ? stld.getData().readDWord() : -1;
                             Contact contact = new Contact(account, name, group_id, id, privacy,
-                                (list.getTLD(0x5) != null), (list.getTLD(0x6) != null), this);
-                            //Log.i("RosterParser", "Contact: "+account+"/"+name);
+                                    (list.getTLD(0x5) != null), (list.getTLD(0x6) != null), this);
                             contact.setTransportId(transport_id);
                             contacts.add(contact);
                             break;
-                        case RosterItem.OBIMP_GROUP:
+                        }
+                        case RosterItem.OBIMP_GROUP: {
                             stld = list.getTLD(0x1);
-                            sdata = stld.getData();
-                            String group_name = sdata.readStringUTF8(stld.getLength());
-                            Group group = new Group(group_name, id, group_id, this);
-                            //Log.i("RosterParser", "Group: "+group_name);
-                            contacts.add(group);
+                            String group_name = (stld != null)
+                                    ? stld.getData().readStringUTF8(stld.getLength())
+                                    : ("Group " + id);
+                            contacts.add(new Group(group_name, id, group_id, this));
                             break;
-                        case RosterItem.TRANSPORT_ITEM:
+                        }
+                        case RosterItem.TRANSPORT_ITEM: {
                             stld = list.getTLD(0x1002);
-                            sdata = stld.getData();
-                            String UUID = utilities.convertToHex(sdata.readBytes(stld.getLength()));
+                            if (stld == null) {
+                                Log.e("ROSTER", "Transport " + id + ": missing TLD 0x1002 (UUID), skipped");
+                                break;
+                            }
+                            String UUID = utilities.convertToHex(stld.getData().readBytes(stld.getLength()));
                             stld = list.getTLD(0x1003);
-                            sdata = stld.getData();
-                            String account_name = sdata.readStringUTF8(stld.getLength());
+                            String account_name = (stld != null) ? stld.getData().readStringUTF8(stld.getLength()) : "";
                             stld = list.getTLD(0x1004);
-                            sdata = stld.getData();
-                            String friendly_name = sdata.readStringUTF8(stld.getLength());
+                            String friendly_name = (stld != null) ? stld.getData().readStringUTF8(stld.getLength()) : account_name;
                             Transport transport = new Transport(this, account_name, UUID);
                             transport.account_name = account_name;
                             transport.name = friendly_name;
@@ -1085,27 +1079,27 @@ public class BimoidProfile {
                             transport.group_id = group_id;
                             transport.profile = this;
                             transport.params = getTransportParamsByUUID(UUID);
-                            //Log.e("ParsingRoster", "Transport found. Name: "+friendly_name);
                             contacts.add(transport);
                             break;
-                        case RosterItem.CL_ITEM_TYPE_NOTE:
+                        }
+                        case RosterItem.CL_ITEM_TYPE_NOTE: {
                             stld = list.getTLD(0x2001);
+                            if (stld == null) {
+                                Log.e("ROSTER", "Note " + id + ": missing TLD 0x2001 (name), skipped");
+                                break;
+                            }
                             String NAME = stld.getData().readStringUTF8(stld.getLength());
                             stld = list.getTLD(0x2002);
-                            byte TYPE = stld.getData().readByte();
-                            stld = list.getTLD(0x2003);
+                            byte TYPE = (stld != null) ? stld.getData().readByte() : NoteItem.CL_NOTE_TYPE_TEXT;
                             String TEXT = "";
-                            if (stld != null)
-                                TEXT = stld.getData().readStringUTF8(stld.getLength());
-                            stld = list.getTLD(0x2004);
+                            stld = list.getTLD(0x2003);
+                            if (stld != null) TEXT = stld.getData().readStringUTF8(stld.getLength());
                             long TIMESTAMP = 0;
-                            if (stld != null)
-                                TIMESTAMP = stld.getData().readUNIXEpochTimeStampNoCorrection();
+                            stld = list.getTLD(0x2004);
+                            if (stld != null) TIMESTAMP = stld.getData().readUNIXEpochTimeStampNoCorrection();
                             byte[] HASH = null;
                             stld = list.getTLD(0x2005);
-                            if (stld != null) {
-                                HASH = stld.getData().readBytes(stld.getLength());
-                            }
+                            if (stld != null) HASH = stld.getData().readBytes(stld.getLength());
                             NoteItem note_item = new NoteItem();
                             note_item.profile = this;
                             note_item.setItemId(id);
@@ -1115,38 +1109,37 @@ public class BimoidProfile {
                             note_item.TEXT = TEXT;
                             note_item.TIMESTAMP = TIMESTAMP;
                             note_item.HASH = HASH;
-                            //Log.e("BimoidProfile", "Parsing note item: "+note_item.name);
                             contacts.add(note_item);
                             break;
+                        }
                     }
+                } catch (Exception e) {
+                    Log.e("ROSTER", "Skip malformed roster item #" + i + " type=" + type + " id=" + id, e);
                 }
             }
-            //Log.i("ROSTER", "Roster parsed");
-            svc.clearOpened();
-            //contacts.addAll(temporary_contacts);
-            sortContactList();
         }
-        try {
-            saveRoster(roster_database);
-        } catch (Exception e) {
-            e.printStackTrace();
-            Log.e("ROSTER", "Can't save roster!");
-        }
-        PING_THREAD = new ping_thread();
-        PING_THREAD.setName(ID + ":ping_thread");
-        PING_THREAD.start();
-        connecting = false;
-        connected = true;
-        svc.handleProfileStatusChanged();
-        svc.refreshChatUserInfo();
-        svc.handleContactListNeedRebuild();
-        send(BimoidProtocol.createSetCaps(sequence));
-        send(BimoidProtocol.createSetStatus(sequence, status, null, extended_status, ext_sts_desc));
-        send(BEX.createEmptyBex(sequence, 3, 5, 0));//CLI_ACTIVATE
-        send(BimoidProtocol.createDetailsRequest(sequence, ID, 0x1));
-
+        svc.clearOpened();
+        sortContactList();
     }
-
+    try {
+        saveRoster(roster_database);
+    } catch (Exception e) {
+        e.printStackTrace();
+        Log.e("ROSTER", "Can't save roster!");
+    }
+    PING_THREAD = new ping_thread();
+    PING_THREAD.setName(ID + ":ping_thread");
+    PING_THREAD.start();
+    connecting = false;
+    connected = true;
+    svc.handleProfileStatusChanged();
+    svc.refreshChatUserInfo();
+    svc.handleContactListNeedRebuild();
+    send(BimoidProtocol.createSetCaps(sequence));
+    send(BimoidProtocol.createSetStatus(sequence, status, null, extended_status, ext_sts_desc));
+    send(BEX.createEmptyBex(sequence, 3, 5, 0));//CLI_ACTIVATE
+    send(BimoidProtocol.createDetailsRequest(sequence, ID, 0x1));
+}
     private void handleCL_PARAMS(BEX bex) {
         ByteBuffer data = bex.getData();
         wTLDList list = new wTLDList(data, bex.getLength());
