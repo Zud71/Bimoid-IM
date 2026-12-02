@@ -9,5 +9,5 @@ Bimoid project forum: http://forum.bimoid.com
 
 Тестирование проводилось на эмуляторе Android 15 SDK 35
 
-v1.0.5.3
+**v1.0.5.3**
  - исправлен баг с первым запуском
