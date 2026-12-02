@@ -4,3 +4,7 @@ Author: Ivansuper.
 
 
 Bimoid project forum: http://forum.bimoid.com
+---
+Адаптация старого клиента Bimoid под современные Android 
+
+Тестирование проводилось на эмуляторе Android 15 SDK 35
