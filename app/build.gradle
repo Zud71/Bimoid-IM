@@ -1,54 +1,42 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+}
 
 android {
-    signingConfigs {
-        debug {
-            storeFile file("config/release.keystore.jks")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
-        }
+    namespace 'ru.ivansuper.bimoidim'
+    compileSdk 35
 
-        release {
-            storeFile file("config/release.keystore.jks")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
-        }
-    }
-
-    compileSdkVersion 18
-    buildToolsVersion "28.0.3"
-    defaultConfig.versionCode = 15
     defaultConfig {
         applicationId "ru.ivansuper.bimoidim"
-        minSdkVersion 4
-        targetSdkVersion 10
+        minSdk 21
+        targetSdk 35
+        versionCode 15
         versionName "1.0.4.11"
-        lintOptions {
-            checkReleaseBuilds false
-            // Or, if you prefer, you can continue to check for errors in release builds,
-            // but continue the build even when errors are found:
-            abortOnError false
-        }
     }
 
     buildTypes {
         debug {
             debuggable true
-            signingConfig signingConfigs.debug
             applicationIdSuffix ".beta"
         }
         release {
             debuggable false
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
 }
 
 dependencies {
-    implementation 'com.android.support:support-v4:18.0.0'
+    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
 }
