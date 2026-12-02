@@ -20,6 +20,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 import ru.ivansuper.bimoidproto.BimoidProfile;
+import java.util.concurrent.LinkedBlockingQueue;
 
 public abstract class ClientSocketConnection {
     public boolean connected = false;
@@ -46,6 +47,9 @@ public abstract class ClientSocketConnection {
 
     public abstract void onError(int errorCode, Throwable t);
 
+    private final LinkedBlockingQueue<byte[]> outQueue = new LinkedBlockingQueue<>();
+    private writerThread writerThrd;
+
     private int delay;
     private BimoidProfile profile;
 
@@ -57,6 +61,9 @@ public abstract class ClientSocketConnection {
     }
 
     private void errorOccured(Throwable t) {
+            if (writerThrd != null) writerThrd.cancel();
+             outQueue.clear();                           
+
         if ((socket != null) && connected) {
             try {
                 socket.close();
@@ -75,6 +82,8 @@ public abstract class ClientSocketConnection {
     }
 
     private void errorOccuredA() {
+        if (writerThrd != null) writerThrd.cancel(); 
+            outQueue.clear();
         if ((socket != null) && connected) {
             try {
                 socket.close();
@@ -95,10 +104,15 @@ public abstract class ClientSocketConnection {
         onDisconnect();
     }
 
+
     public boolean write(ByteBuffer source) {
-        if (connected)
-            return writeA(source);
+    if (!connected) return false;
+    try {
+        outQueue.offer(ByteBuffer.normalizeBytes(source.bytes, source.writePos));
+        return true;
+    } catch (Exception e) {
         return false;
+    }
     }
 
     public void connect(String server, int port, int delay) {
@@ -137,6 +151,8 @@ public abstract class ClientSocketConnection {
 
     public void disconnect() {
         if (connected) {
+            if (writerThrd != null) writerThrd.cancel(); 
+            outQueue.clear();
             connected = false;
             connectedThrd.cancel();
             try {
@@ -152,18 +168,7 @@ public abstract class ClientSocketConnection {
     }
 
     public boolean writeA(ByteBuffer buffer) {
-        if (connected) {
-            try {
-                socketOut.write(ByteBuffer.normalizeBytes(buffer.bytes, buffer.writePos));
-                buffer = null;
-                return true;
-            } catch (Exception e) {
-                e.printStackTrace();
-                lastErrorCode = 5;
-                errorOccured(null);
-            }
-        }
-        return false;
+    return write(buffer);
     }
 
     public String getIp() {
@@ -185,14 +190,18 @@ public abstract class ClientSocketConnection {
                 onSocketCreated();
                 socket.connect(addr, 7000);
                 if (profile != null && profile.use_ssl) jumpToSSL();
-                socketIn = socket.getInputStream();
-                socketOut = socket.getOutputStream();
-                connecting = false;
-                connected = true;
-                connectedThrd = new connectedThread();
-                connectedThrd.setName("SocketReader");
-                connectedThrd.start();
-                onConnect();
+socketIn = socket.getInputStream();
+socketOut = socket.getOutputStream();
+outQueue.clear();
+writerThrd = new writerThread();
+writerThrd.setName("SocketWriter");
+writerThrd.start();
+connecting = false;
+connected = true;
+connectedThrd = new connectedThread();
+connectedThrd.setName("SocketReader");
+connectedThrd.start();
+onConnect();
             } catch (Exception e) {
                 e.printStackTrace();
                 lastErrorCode = 255;
@@ -297,6 +306,7 @@ public abstract class ClientSocketConnection {
             }
         }
     }
+    
 
     public final class NaiveTrustManager implements X509TrustManager {
         @Override
@@ -312,4 +322,32 @@ public abstract class ClientSocketConnection {
             return null;
         }
     }
+
+    private class writerThread extends Thread {
+    private volatile boolean enabled = true;
+
+    public void cancel() {
+        enabled = false;
+        interrupt();
+    }
+
+    @Override
+    public void run() {
+        while (enabled) {
+            try {
+                byte[] data = outQueue.take();
+                socketOut.write(data);
+                socketOut.flush();
+            } catch (InterruptedException e) {
+                return;
+            } catch (Exception e) {
+                if (connected) {
+                    lastErrorCode = 5;
+                    errorOccured(e);
+                }
+                return;
+            }
+        }
+    }
+}
 }

@@ -14,6 +14,9 @@ import android.view.Window;
 import android.view.animation.Animation;
 import android.view.animation.RotateAnimation;
 import android.widget.ImageView;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 
 import ru.ivansuper.bservice.BimoidService;
 
@@ -28,6 +31,13 @@ public class main extends Activity implements Callback {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        if (Build.VERSION.SDK_INT >= 33) {
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 100);
+        }
+    }
         setContentView(R.layout.main);
 //        ((TextView) findViewById(R.id.l1)).setText(getString(R.string.s_loading) + " ...");
         arrows = (ImageView) findViewById(R.id.launch_progress);

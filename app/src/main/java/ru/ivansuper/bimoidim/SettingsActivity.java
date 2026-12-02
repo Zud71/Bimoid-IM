@@ -8,6 +8,12 @@ import android.preference.PreferenceActivity;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.util.Log;
+import android.view.View;
+import android.app.Dialog;
+import android.view.View;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import ru.ivansuper.locale.Locale;
 
@@ -15,12 +21,48 @@ public class SettingsActivity extends PreferenceActivity {
     public static SettingsActivity static_instance;
     public static PreferenceScreen static_instance_preference_screen;
 
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setVolumeControlStream(0x3);
-        addPreferencesFromResource(R.xml.prefs);
+@Override
+public void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setVolumeControlStream(0x3);
+    addPreferencesFromResource(R.xml.prefs);
+
+    // Отступы для основного экрана настроек (это уже работает)
+    applySystemBarInsets(findViewById(android.R.id.content));
+}
+
+/**
+ * Вызывается при клике по любому пункту настроек,
+ * включая пункты внутри вложенных экранов-диалогов.
+ */
+@Override
+public boolean onPreferenceTreeClick(PreferenceScreen preferenceScreen, Preference preference) {
+    if (preference instanceof PreferenceScreen) {
+        // Вложенный PreferenceScreen к этому моменту уже показал свой диалог
+        Dialog dialog = ((PreferenceScreen) preference).getDialog();
+        if (dialog != null) {
+            // Падинг ставим на decorView, чтобы уехал вниз и заголовок диалога тоже
+            applySystemBarInsets(dialog.getWindow().getDecorView());
+        }
     }
+    return super.onPreferenceTreeClick(preferenceScreen, preference);
+}
+
+/**
+ * Универсальный helper: сдвигает содержимое окна внутрь безопасной зоны.
+ * Можно вызывать для любого окна (активность, диалог, попап).
+ */
+public static void applySystemBarInsets(View target) {
+    if (target == null) return;
+    ViewCompat.setOnApplyWindowInsetsListener(target, (v, insets) -> {
+        Insets bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout());
+        v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        return WindowInsetsCompat.CONSUMED;
+    });
+    ViewCompat.requestApplyInsets(target);
+}
 
     @Override
     public void onResume() {

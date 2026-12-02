@@ -5,18 +5,23 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
-    <style name="SettingsTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:buttonStyle">@style/ButtonStyle</item>
-        <item name="android:preferenceStyle">@style/Preference</item>
-        <item name="android:preferenceScreenStyle">@style/Preference.PreferenceScreen</item>
-        <item name="android:checkBoxPreferenceStyle">@style/Preference.CheckBoxPreference</item>
-        <item name="android:preferenceCategoryStyle">@style/Preference.Category</item>
-        <item name="android:dialogPreferenceStyle">@style/Preference.DialogPreference</item>
-        <item name="android:listViewStyle">@style/ListStyle</item>
-        <item name="android:editTextStyle">@style/InputStyle</item>
-        <item name="android:checkboxStyle">@style/CheckStyle</item>
-        <item name="android:cacheColorHint">#ff000000</item>
-    </style>
+
+<style name="SettingsTheme" parent="Theme.AppCompat.NoActionBar">
+
+    <item name="android:windowBackground">@android:color/black</item>
+    
+
+    <item name="android:buttonStyle">@style/ButtonStyle</item>
+    <item name="android:preferenceStyle">@style/Preference</item>
+    <item name="android:preferenceScreenStyle">@style/Preference.PreferenceScreen</item>
+    <item name="android:checkBoxPreferenceStyle">@style/Preference.CheckBoxPreference</item>
+    <item name="android:preferenceCategoryStyle">@style/Preference.Category</item>
+    <item name="android:dialogPreferenceStyle">@style/Preference.DialogPreference</item>
+    <item name="android:listViewStyle">@style/ListStyle</item>
+    <item name="android:editTextStyle">@style/InputStyle</item>
+    <item name="android:checkboxStyle">@style/CheckStyle</item>
+    <item name="android:cacheColorHint">#ff000000</item>
+</style>
 
     <style name="DialogTheme" parent="@android:style/Theme.Dialog">
         <item name="android:colorForeground">#ffffffff</item>

@@ -119,13 +119,17 @@ public class BimoidService extends Service implements OnSharedPreferenceChangeLi
     }
 
     //--------FOREGROUND COMPAT--------
-    void startForegroundCompat(int id, Notification notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        } else {
-            startForeground(id, notification);
-        }
+void startForegroundCompat(int id, Notification notification) {
+    if (Build.VERSION.SDK_INT >= 34) {
+        // Android 14+: specialUse не имеет 6-часового лимита dataSync
+        startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        // Android 10–13: лимита ещё нет, оставляем dataSync
+        startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+    } else {
+        startForeground(id, notification);
     }
+}
 
     void stopForegroundCompat(int id) {
         stopForeground(true);
@@ -241,18 +245,35 @@ public class BimoidService extends Service implements OnSharedPreferenceChangeLi
         }
     }
 
-    @Override
-    public void onDestroy() {
-        prefs.unregisterOnSharedPreferenceChangeListener(this);
-        super.onDestroy();
+@Override
+public void onDestroy() {
+    prefs.unregisterOnSharedPreferenceChangeListener(this);
+    if (receiver != null) {
+        try {
+            unregisterReceiver(receiver);
+        } catch (Exception e) {
+            // ресивер уже не зарегистрирован — игнорируем
+        }
+        receiver = null;
     }
+    performDestroying();
+    super.onDestroy();
+}
 
-    public void performDestroying() {
-        if (wake_lock != null)
-            wake_lock.release();
-        if (wifi_lock != null)
-            wifi_lock.release();
+public void performDestroying() {
+    if (wake_lock != null) {
+        if (wake_lock.isHeld()) wake_lock.release();
+        wake_lock = null;
     }
+    if (wifi_lock != null) {
+        if (wifi_lock.isHeld()) wifi_lock.release();
+        wifi_lock = null;
+    }
+    if (temp_wake_lock != null) {
+        if (temp_wake_lock.isHeld()) temp_wake_lock.release();
+        temp_wake_lock = null;
+    }
+}
 
     private void initSettings() {
         PreferenceTable.show_groups = prefs.getBoolean("ms_groups", true);
