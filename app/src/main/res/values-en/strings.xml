@@ -46,7 +46,7 @@
     <string name="s_information">Information</string>
     <string name="s_contact_didnt_have_status_message">Contact hasn\'t status message</string>
     <string name="s_about_header">About</string>
-    <string name="s_about_text" formatted="false">Bimoid For Android - client for instant messaging via OBIMP protocol.\nAuthor: Ivan Kudryakov\nVersion %%%1\n</string>
+    <string name="s_about_text" formatted="false">Bimoid For Android - client for instant messaging via OBIMP protocol.\nAuthor: Ivan Kudryakov\nModified by: Zud71 in 2026\nVersion %%%1\n</string>
     <string name="s_accounts">Accounts</string>
     <string name="s_no_accounts_notify">There is no accounts found. Do you want to create one?</string>
     <string name="s_yes">Yes</string>

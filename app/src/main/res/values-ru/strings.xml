@@ -47,7 +47,7 @@
     <string name="s_information">Информация</string>
     <string name="s_contact_didnt_have_status_message">Контакт не имеет статус сообщения</string>
     <string name="s_about_header">О программе</string>
-    <string name="s_about_text" formatted="false">Bimoid For Android &#8211; это клиент для обмена мгновенными сообщениями в сети Интернет по средством протокола OBIMP.\nАвтор программы Кудряков Иван.\nВерсия %%%1\n</string>
+    <string name="s_about_text" formatted="false">Bimoid For Android &#8211; это клиент для обмена мгновенными сообщениями в сети Интернет по средством протокола OBIMP.\nАвтор программы Кудряков Иван.\nМодифицировано: Zud71 в 2026 году.\nВерсия %%%1\n</string>
     <string name="s_accounts">Уч. записи</string>
     <string name="s_no_accounts_notify">Не найдено ни одной учетной записи. Создать?</string>
     <string name="s_yes">Да</string>
